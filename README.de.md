@@ -17,6 +17,12 @@ nachvollziehbares RAG in einem lokal lauffähigen Projekt zeigt. Der
 Demo-Mandant ist das fiktive Unternehmen Northwind Industrial Components.
 Alle Beispieldokumente sind synthetisch.
 
+Der Standardstart nutzt Mock-Provider ohne API-Schlüssel. Der Mock ist nur
+für Tests und die Demo gedacht. Sein Embedding ist ein lexikalischer Hash
+über Tokens. Deutsche Fragen an die englischen Beispieldokumente finden
+damit den richtigen Abschnitt nicht. Für sprachübergreifende Suche braucht
+es ein echtes mehrsprachiges Embedding-Modell.
+
 ## Screenshots
 
 Aufgenommen nach dem lokalen Compose-Start mit Mock-Providern und den
@@ -111,11 +117,46 @@ RAG_LLM_PROVIDER=ollama RAG_EMBEDDING_PROVIDER=ollama \
 ```
 
 Die Anwendung erreicht den Ollama-Container unter `http://ollama:11434`.
+Das Pull-Skript lädt `llama3.2` für den Chat und `bge-m3` für Embeddings.
+`bge-m3` ist das mehrsprachige Modell in der Ollama-Bibliothek
+(`ollama pull bge-m3`). Nach einem Wechsel des Embedding-Modells die
+Dokumente neu indexieren.
 
-### Ollama Cloud Chat
+### Empfohlener echter Start: Ollama Cloud Chat und lokale mehrsprachige Embeddings
 
-Ollama Cloud liefert nur Chat. Der Schlüssel gehört in die Umgebung, nicht
-ins Repository:
+Ollama Cloud liefert nur Chat. Stand 29.12.2026 hat der Cloud-Katalog keine
+Embedding-Modelle. Für die Suche, auch bei deutschen Fragen an die
+englischen Beispieldokumente, lokales Ollama mit `bge-m3` verwenden. Der
+Schlüssel gehört in die Umgebung, nicht ins Repository:
+
+```bash
+docker compose --profile ollama up --build
+docker compose --profile ollama exec ollama ollama pull bge-m3
+export OLLAMA_API_KEY=...
+SPRING_PROFILES_ACTIVE=local-pgvector,ollama-cloud \
+RAG_LLM_PROVIDER=ollama-cloud \
+RAG_EMBEDDING_PROVIDER=ollama \
+OLLAMA_EMBEDDING_MODEL=bge-m3 \
+  docker compose --profile ollama up --build
+```
+
+Ohne Docker lokales Ollama starten, `bge-m3` laden und dann:
+
+```bash
+export OLLAMA_API_KEY=...
+RAG_LLM_PROVIDER=ollama-cloud \
+RAG_EMBEDDING_PROVIDER=ollama \
+OLLAMA_EMBEDDING_MODEL=bge-m3 \
+  ./mvnw -pl srv -am spring-boot:run -Dspring-boot.run.profiles=local-h2,ollama-cloud
+```
+
+Nach dem ersten Wechsel vom Mock neu indexieren. CI bleibt bei den
+Mock-Providern und braucht weder Ollama noch einen Schlüssel.
+
+### Ollama Cloud Chat mit Mock-Embeddings
+
+Diese Kombination kann englische Demo-Fragen beantworten. Sie ist kein
+sprachübergreifender Aufbau:
 
 ```bash
 export OLLAMA_API_KEY=...
@@ -124,10 +165,6 @@ RAG_LLM_PROVIDER=ollama-cloud \
 RAG_EMBEDDING_PROVIDER=mock \
   docker compose up --build
 ```
-
-Stand 29.12.2026 hat der Cloud-Katalog keine Embedding-Modelle. Embeddings
-bleiben deshalb beim Mock, bei lokalem Ollama oder bei einem
-OpenAI-kompatiblen Endpunkt.
 
 ## Start ohne Docker
 
@@ -168,10 +205,10 @@ Secrets.
 
 | Profil | Chat | Embeddings | Secret | Hinweis |
 | --- | --- | --- | --- | --- |
-| `mock` | deterministischer Stub | deterministisches Hash-Embedding | keins | Standard für CI und Compose |
-| `ollama` | lokales Ollama | lokales Ollama | keins | Optionales Compose-Profil |
+| `mock` | deterministischer Stub | deterministisches Hash-Embedding | keins | Nur Tests und Demo ohne Schlüssel; nicht mehrsprachig |
+| `ollama` | lokales Ollama | lokales Ollama, empfohlen `bge-m3` | keins | Optionales Compose-Profil |
 | `openai-compatible` | konfigurierbarer HTTP-Endpunkt | derselbe oder ein zweiter Endpunkt | optional | LM Studio, vLLM, gehostete APIs |
-| `ollama-cloud` | `https://ollama.com` | Mock, Ollama oder OpenAI-kompatibel | `OLLAMA_API_KEY` | Nur Chat |
+| `ollama-cloud` | `https://ollama.com` | lokales Ollama `bge-m3`, OpenAI-kompatibel oder Mock | `OLLAMA_API_KEY` | Nur Chat; für deutsche Fragen mit `bge-m3` kombinieren |
 
 ## Lizenz
 
