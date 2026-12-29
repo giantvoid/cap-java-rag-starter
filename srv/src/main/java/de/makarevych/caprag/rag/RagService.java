@@ -66,7 +66,14 @@ public class RagService {
         return finish(trimmed, user, NO_CONTEXT_ANSWER, false, List.of(), started, "NO_CONTEXT");
       }
       String answer = llm.complete(prompts.systemPrompt(), prompts.userPrompt(trimmed, hits));
-      return finish(trimmed, user, answer, true, hits, started, "OK");
+      if (AnswerGrounding.declines(answer)) {
+        return finish(trimmed, user, NO_CONTEXT_ANSWER, false, List.of(), started, "NO_CONTEXT");
+      }
+      List<VectorHit> citations = AnswerGrounding.usedCitations(answer, hits);
+      if (citations.isEmpty()) {
+        return finish(trimmed, user, NO_CONTEXT_ANSWER, false, List.of(), started, "NO_CONTEXT");
+      }
+      return finish(trimmed, user, answer, true, citations, started, "OK");
     } catch (RuntimeException ex) {
       String message = "The assistant could not complete this question from the document store.";
       return finish(trimmed, user, message, false, List.of(), started, "ERROR");

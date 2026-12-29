@@ -19,8 +19,10 @@ import com.sap.cds.ql.Insert;
 import com.sap.cds.ql.Select;
 import com.sap.cds.services.persistence.PersistenceService;
 import de.makarevych.caprag.ingestion.IngestionService;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.core.io.ClassPathResource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -97,11 +99,55 @@ class RagIntegrationTest {
     assertTrue(audited);
   }
 
+  @Test
+  void offTopicQuestionIsNoContextEvenWhenRetrievalReturnsHits() throws Exception {
+    ingestSampleDocuments();
+
+    for (String question :
+        List.of("What is the capital of France?", "Who won the football world cup in 2014?")) {
+      mockMvc
+          .perform(
+              post("/api/chat/ask")
+                  .with(httpBasic("reader", ""))
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content("{\"question\":\"" + question + "\",\"topK\":3}"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.hasSufficientContext").value(false))
+          .andExpect(jsonPath("$.citations").isEmpty())
+          .andExpect(
+              jsonPath("$.answer").value(org.hamcrest.Matchers.containsString("No supporting documents")));
+
+      boolean audited =
+          db.run(Select.from(QueryAuditLogs_.class).where(a -> a.question().eq(question)))
+              .listOf(QueryAuditLogs.class)
+              .stream()
+              .anyMatch(
+                  row ->
+                      "NO_CONTEXT".equals(row.getStatus())
+                          && (row.getCitedDocumentIds() == null
+                              || "[]".equals(row.getCitedDocumentIds())));
+      assertTrue(audited);
+    }
+  }
+
   private String ingestTravelPolicy() {
     return ingest(
         "Synthetic Travel Policy",
         "travel-policy.md",
         "# Travel approval\nTrips above 500 EUR need manager approval.");
+  }
+
+  private void ingestSampleDocuments() throws Exception {
+    ingestSample("Synthetic Travel Policy", "travel-policy.md");
+    ingestSample("Synthetic IT Security Policy", "it-security-policy.md");
+    ingestSample("Synthetic Product Handbook", "product-handbook.md");
+    ingestSample("Synthetic Procurement Policy", "procurement-policy.md");
+  }
+
+  private void ingestSample(String title, String fileName) throws Exception {
+    String raw =
+        new ClassPathResource("sample-data/" + fileName).getContentAsString(StandardCharsets.UTF_8);
+    ingest(title, fileName, raw);
   }
 
   private String ingestUniquePolicy() {

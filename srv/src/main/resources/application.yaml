@@ -59,7 +59,7 @@ rag:
   ollama:
     base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
     chat-model: ${OLLAMA_CHAT_MODEL:llama3.2}
-    embedding-model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+    embedding-model: ${OLLAMA_EMBEDDING_MODEL:bge-m3}
   openai-compatible:
     base-url: ${OPENAI_COMPATIBLE_BASE_URL:}
     api-key: ${OPENAI_COMPATIBLE_API_KEY:}

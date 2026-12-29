@@ -77,11 +77,17 @@ chunks already have embeddings. `INDEXED` means the document is searchable.
 ## Retrieval and answering
 
 `ask(question, topK)` embeds the question, searches the `VectorStore`, and
-keeps hits at or above `rag.retrieval.min-score`. Citations in the OData
-result come from those hits: document, section, page, excerpt, and score.
-The language model sees a numbered source list and is instructed to answer
-only from that list. If no hit clears the threshold, the service returns
-`hasSufficientContext = false` and a fixed no-context message.
+keeps hits at or above `rag.retrieval.min-score`. The language model sees a
+numbered source list and is instructed to answer only from that list, citing
+used sources as `[1]`, `[2]`. If the sources do not contain the answer, the
+model must reply with the sentinel `NO_CONTEXT`. The service also treats a
+short decline such as "There is not enough context." as no context. In that
+case it returns `hasSufficientContext = false`, no citations, and audit
+status `NO_CONTEXT`. Retrieval scores alone are not treated as proof that
+the sources answer the question.
+
+If the model cites `[n]`, only those sources are returned. If it answers
+without numeric citations, the retrieved hits stay attached.
 
 Every call writes `QueryAuditLogs` with status `OK`, `NO_CONTEXT`, or
 `ERROR`.
@@ -90,13 +96,17 @@ Every call writes `QueryAuditLogs` with status `OK`, `NO_CONTEXT`, or
 
 | Profile | LLM | Embeddings | Secret |
 | --- | --- | --- | --- |
-| `mock` | deterministic stub | deterministic hash embedding | none |
-| `ollama` | `http://localhost:11434` | local embedding model | none |
+| `mock` | deterministic stub | deterministic hash embedding | none; tests and demo only |
+| `ollama` | `http://localhost:11434` | local embedding model, recommended `bge-m3` | none |
 | `openai-compatible` | configurable base URL | same endpoint or a second one | optional |
 | `ollama-cloud` | `https://ollama.com` with bearer key | local Ollama, OpenAI-compatible, or mock | `OLLAMA_API_KEY` |
 
 Chat and embeddings are independent (`RAG_LLM_PROVIDER`,
-`RAG_EMBEDDING_PROVIDER`).
+`RAG_EMBEDDING_PROVIDER`). The mock embedding is a lexical hash over English
+tokens. It is enough for CI and the no-key demo, and it does not retrieve
+German questions against the English sample documents. Cross-lingual
+retrieval needs a real multilingual embedding model such as Ollama `bge-m3`.
+After changing the embedding model, re-index the documents.
 
 Ollama Cloud, verified on 2026-12-29:
 

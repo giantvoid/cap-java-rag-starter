@@ -84,8 +84,11 @@ Details: [docs/architecture.md](docs/architecture.md).
 | M6 Optional BTP adapters | HANA Cloud Vector Engine, SAP AI Core | Not started |
 
 The default Compose and H2 starts use a deterministic mock LLM and mock
-embeddings, so a first run needs no API key. Chat and embeddings are
-configured independently.
+embeddings, so a first run needs no API key. The mock is for tests and the
+no-key demo only. Its embedding is a lexical hash over tokens, so German
+questions against the English sample documents do not retrieve the right
+chunks. Cross-lingual retrieval needs a real multilingual embedding model.
+Chat and embeddings are configured independently.
 
 ## Quick start with Docker Compose
 
@@ -129,22 +132,54 @@ RAG_LLM_PROVIDER=ollama RAG_EMBEDDING_PROVIDER=ollama \
   docker compose --profile ollama up --build
 ```
 
-The app reaches the Ollama container at `http://ollama:11434`.
+The app reaches the Ollama container at `http://ollama:11434`. The pull
+script loads `llama3.2` for chat and `bge-m3` for embeddings. `bge-m3` is
+the multilingual model in the Ollama library (`ollama pull bge-m3`). After
+changing the embedding model, re-index the documents.
 
-### Ollama Cloud chat
+### Recommended real setup: Ollama Cloud chat and local multilingual embeddings
 
-Ollama Cloud is chat-only. Set the key in the environment, never in git:
+Ollama Cloud is chat-only. As of 2026-12-29 the hosted catalog has no
+embedding models. Use local Ollama with `bge-m3` for retrieval, including
+German questions against the English sample documents. Set the key in the
+environment, never in git:
 
 ```bash
+docker compose --profile ollama up --build
+docker compose --profile ollama exec ollama ollama pull bge-m3
 export OLLAMA_API_KEY=...   # your key, not committed
+SPRING_PROFILES_ACTIVE=local-pgvector,ollama-cloud \
+RAG_LLM_PROVIDER=ollama-cloud \
+RAG_EMBEDDING_PROVIDER=ollama \
+OLLAMA_EMBEDDING_MODEL=bge-m3 \
+  docker compose --profile ollama up --build
+```
+
+Without Docker, start local Ollama, pull `bge-m3`, then:
+
+```bash
+export OLLAMA_API_KEY=...
+RAG_LLM_PROVIDER=ollama-cloud \
+RAG_EMBEDDING_PROVIDER=ollama \
+OLLAMA_EMBEDDING_MODEL=bge-m3 \
+  ./mvnw -pl srv -am spring-boot:run -Dspring-boot.run.profiles=local-h2,ollama-cloud
+```
+
+Re-index after the first switch from mock embeddings. CI stays on the mock
+providers and does not need Ollama or a key.
+
+### Ollama Cloud chat with mock embeddings
+
+This combination can answer English demo questions. It is not a
+cross-lingual setup:
+
+```bash
+export OLLAMA_API_KEY=...
 SPRING_PROFILES_ACTIVE=local-pgvector,ollama-cloud \
 RAG_LLM_PROVIDER=ollama-cloud \
 RAG_EMBEDDING_PROVIDER=mock \
   docker compose up --build
 ```
-
-As of 2026-12-29 the hosted catalog has no embedding models, so embeddings
-stay on the mock, local Ollama, or an OpenAI-compatible endpoint.
 
 ## Local start without Docker
 
@@ -186,10 +221,10 @@ secrets. Export the variables in your shell; Compose also reads a local
 
 | Profile | Chat | Embeddings | Secret | Notes |
 | --- | --- | --- | --- | --- |
-| `mock` | deterministic stub | deterministic hash embedding | none | Default for CI and Compose |
-| `ollama` | local Ollama | local Ollama | none | Optional Compose profile |
+| `mock` | deterministic stub | deterministic hash embedding | none | Tests and no-key demo only; not multilingual |
+| `ollama` | local Ollama | local Ollama, recommended `bge-m3` | none | Optional Compose profile |
 | `openai-compatible` | configurable HTTP endpoint | same endpoint or a second one | optional | LM Studio, vLLM, hosted APIs |
-| `ollama-cloud` | `https://ollama.com` | mock, Ollama, or OpenAI-compatible | `OLLAMA_API_KEY` | Chat only |
+| `ollama-cloud` | `https://ollama.com` | local Ollama `bge-m3`, OpenAI-compatible, or mock | `OLLAMA_API_KEY` | Chat only; pair with `bge-m3` for German questions |
 
 ## Build and test
 
