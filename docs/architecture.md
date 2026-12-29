@@ -1,9 +1,8 @@
 # Architecture
 
-This note describes the intended shape of the starter. Milestones M1 and M2
-deliver the CAP Java skeleton, the CDS model, mock roles, the H2 profile,
-and local ingestion with chunking. Retrieval, providers, and the UI arrive
-in later milestones.
+This note describes the intended shape of the starter. Milestones M1 to M3
+deliver the CAP Java skeleton, ingestion, vector search, and the RAG
+`ask()` path. The UI and Compose packaging arrive later.
 
 ## Goals
 
@@ -24,7 +23,7 @@ CAP Java / Spring Boot
   KnowledgeChatService   (@requires: KnowledgeReader, action ask)
         |
         v
-RAG core: parse, chunk, retrieve, cite, audit
+RAG core: parse, chunk, embed, retrieve, cite, audit
         |
         +-- LlmProvider / EmbeddingProvider
         |     mock | local Ollama | OpenAI-compatible | Ollama Cloud (chat)
@@ -32,12 +31,12 @@ RAG core: parse, chunk, retrieve, cite, audit
               H2 in-memory fallback | PostgreSQL + pgvector
 ```
 
-## Current M2 surface
+## Current M3 surface
 
-| Path | Role | Status in M2 |
+| Path | Role | Status in M3 |
 | --- | --- | --- |
-| `/api/admin` | `KnowledgeAdmin` | Documents (draft), media upload, chunks, audit logs, `reindex` |
-| `/api/chat` | `KnowledgeReader` | `ask` action stub until M3 |
+| `/api/admin` | `KnowledgeAdmin` | Documents, media upload, chunks, audit logs, `reindex` |
+| `/api/chat` | `KnowledgeReader` | `ask` with retrieval, citations, and audit |
 
 CAP Java serves OData V4 under a protocol base path. The base path is set to
 `/`, and the service `@path` values are relative (`api/admin`, `api/chat`),
@@ -59,20 +58,36 @@ pipeline:
 4. Splits Markdown on ATX headings and keeps the heading as `sectionTitle`
 5. Writes overlapping chunks (`rag.chunking.target-tokens` /
    `overlap-tokens`; a token is a whitespace-separated word)
-6. Stores a SHA-256 hash of the source bytes
-7. Sets status `PROCESSING`, then `INDEXED` or `FAILED`
+6. Embeds each chunk and stores the vector
+7. Stores a SHA-256 hash of the source bytes
+8. Sets status `PROCESSING`, then `INDEXED` or `FAILED`
 
-An unchanged hash on an already indexed document skips rechunking. `INDEXED`
-in M2 means text extracted and chunked. Embeddings are milestone M3.
+An unchanged hash on an already indexed document skips rechunking when the
+chunks already have embeddings. `INDEXED` means the document is searchable.
+
+## Retrieval and answering
+
+`ask(question, topK)` embeds the question, searches the `VectorStore`, and
+keeps hits at or above `rag.retrieval.min-score`. Citations in the OData
+result come from those hits: document, section, page, excerpt, and score.
+The language model sees a numbered source list and is instructed to answer
+only from that list. If no hit clears the threshold, the service returns
+`hasSufficientContext = false` and a fixed no-context message.
+
+Every call writes `QueryAuditLogs` with status `OK`, `NO_CONTEXT`, or
+`ERROR`.
 
 ## Provider profiles
 
 | Profile | LLM | Embeddings | Secret |
 | --- | --- | --- | --- |
-| `mock` | deterministic stub | deterministic stub | none |
+| `mock` | deterministic stub | deterministic hash embedding | none |
 | `ollama` | `http://localhost:11434` | local embedding model | none |
 | `openai-compatible` | configurable base URL | same endpoint or a second one | optional |
 | `ollama-cloud` | `https://ollama.com` with bearer key | local Ollama, OpenAI-compatible, or mock | `OLLAMA_API_KEY` |
+
+Chat and embeddings are independent (`RAG_LLM_PROVIDER`,
+`RAG_EMBEDDING_PROVIDER`).
 
 Ollama Cloud, verified on 2026-12-29:
 
@@ -81,15 +96,20 @@ Ollama Cloud, verified on 2026-12-29:
 - `GET https://ollama.com/api/tags` lists chat/completion models only
 - `POST https://ollama.com/v1/embeddings` returns 404
 
-M3 will keep chat and embedding providers independent. Ollama Cloud can
-answer chat while embeddings come from local Ollama, an OpenAI-compatible
-endpoint, or the mock.
+## Vector stores
+
+| Store | When | How |
+| --- | --- | --- |
+| H2 / in-process | default, `local-h2`, CI | `embeddingJson` plus cosine similarity in Java |
+| pgvector | `local-pgvector` | native `vector` column in `rag_chunk_vectors` |
+
+Docker Compose for PostgreSQL is milestone M5. The optional Testcontainers
+check is skipped in CI and when Docker is unavailable.
 
 ## Data
 
 `Documents`, `DocumentChunks`, and `QueryAuditLogs` follow the CDS sketch in
 the project specification. `embeddingJson` keeps vectors readable on H2.
-A native `vector` column is reserved for pgvector.
 
 ## UI constraint
 

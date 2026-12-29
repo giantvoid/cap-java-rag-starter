@@ -65,13 +65,17 @@ internet at runtime.
 | --- | --- |
 | Spring Boot and Spring Framework | Apache-2.0 |
 | Apache PDFBox 3.0.8 | Apache-2.0 |
+| CAP Java PostgreSQL feature (`cds-feature-postgresql`) | SAP Developer License 3.2 CAP |
+| PostgreSQL JDBC Driver | BSD-2-Clause |
 | H2 Database | MPL-2.0 or EPL-1.0 (dual-licensed) |
 | Apache Maven, Maven Wrapper | Apache-2.0 |
 | JUnit Jupiter | EPL-2.0 |
+| Testcontainers (optional pgvector check) | MIT |
 | Node.js packages pulled in by `@sap/cds-dk` | Mixed; see `package-lock.json` and each package |
 
-PostgreSQL and pgvector (PostgreSQL License) are planned for a later
-milestone and are not dependencies of M2.
+PostgreSQL and pgvector use the PostgreSQL License. The JDBC driver is a
+runtime dependency of M3. The pgvector server image is used only by the
+optional Testcontainers check.
 
 ## Sample data
 

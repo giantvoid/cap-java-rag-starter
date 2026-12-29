@@ -10,6 +10,9 @@ import com.sap.cds.ql.Insert;
 import com.sap.cds.ql.Select;
 import com.sap.cds.ql.Update;
 import com.sap.cds.services.persistence.PersistenceService;
+import de.makarevych.caprag.provider.EmbeddingProvider;
+import de.makarevych.caprag.vector.EmbeddingCodec;
+import de.makarevych.caprag.vector.VectorStore;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -19,9 +22,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * Extracts text, stores a content hash, and replaces the document chunks.
- * Embeddings are added in milestone M3; {@code INDEXED} currently means
- * "text extracted and chunked".
+ * Extracts text, stores a content hash, writes chunks, and stores embeddings.
+ * {@code INDEXED} means the document is chunked and searchable.
  */
 @Service
 public class IngestionService {
@@ -30,16 +32,22 @@ public class IngestionService {
   private final DocumentParser parser;
   private final TextChunker chunker;
   private final ChunkingProperties properties;
+  private final EmbeddingProvider embeddings;
+  private final VectorStore vectors;
 
   public IngestionService(
       PersistenceService db,
       DocumentParser parser,
       TextChunker chunker,
-      ChunkingProperties properties) {
+      ChunkingProperties properties,
+      EmbeddingProvider embeddings,
+      VectorStore vectors) {
     this.db = db;
     this.parser = parser;
     this.chunker = chunker;
     this.properties = properties;
+    this.embeddings = embeddings;
+    this.vectors = vectors;
   }
 
   public Documents ingest(String documentId) {
@@ -54,7 +62,8 @@ public class IngestionService {
     if (hash.equals(document.getContentHash())
         && IndexingStatus.INDEXED.equals(document.getStatus())
         && document.getChunkCount() != null
-        && document.getChunkCount() > 0) {
+        && document.getChunkCount() > 0
+        && chunksHaveEmbeddings(documentId)) {
       return document;
     }
 
@@ -70,7 +79,9 @@ public class IngestionService {
       if (drafts.isEmpty()) {
         throw new IngestionException("No extractable text found in the document");
       }
+      vectors.deleteByDocument(documentId);
       replaceChunks(documentId, drafts);
+      embedChunks(documentId);
       // Keep the original Markdown/text in rawContent so a later hash still
       // describes the uploaded source. PDF uploads store extracted text there.
       String extracted = source.fromMedia() ? joinSections(sections) : null;
@@ -78,6 +89,7 @@ public class IngestionService {
     } catch (RuntimeException ex) {
       String message = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
       mark(documentId, IndexingStatus.FAILED, truncate(message, 1000), 0, hash, null);
+      vectors.deleteByDocument(documentId);
       db.run(Delete.from(DocumentChunks_.class).where(c -> c.document_ID().eq(documentId)));
     }
     return load(documentId);
@@ -137,6 +149,36 @@ public class IngestionService {
       rows.add(chunk);
     }
     db.run(Insert.into(DocumentChunks_.class).entries(rows));
+  }
+
+  private void embedChunks(String documentId) {
+    List<DocumentChunks> chunks =
+        db.run(Select.from(DocumentChunks_.class).where(c -> c.document_ID().eq(documentId)))
+            .listOf(DocumentChunks.class);
+    for (DocumentChunks chunk : chunks) {
+      float[] vector = embeddings.embed(embeddingText(chunk));
+      DocumentChunks patch = DocumentChunks.create();
+      patch.setEmbeddingModel(embeddings.model());
+      patch.setEmbeddingJson(EmbeddingCodec.toJson(vector));
+      db.run(Update.entity(DocumentChunks_.class).data(patch).byId(chunk.getId()));
+      vectors.upsert(chunk.getId(), documentId, vector);
+    }
+  }
+
+  private static String embeddingText(DocumentChunks chunk) {
+    String title = chunk.getSectionTitle() == null ? "" : chunk.getSectionTitle() + " ";
+    return title + chunk.getContent();
+  }
+
+  private boolean chunksHaveEmbeddings(String documentId) {
+    List<DocumentChunks> chunks =
+        db.run(Select.from(DocumentChunks_.class).where(c -> c.document_ID().eq(documentId)))
+            .listOf(DocumentChunks.class);
+    if (chunks.isEmpty()) {
+      return false;
+    }
+    return chunks.stream()
+        .allMatch(chunk -> chunk.getEmbeddingJson() != null && !chunk.getEmbeddingJson().isBlank());
   }
 
   private void mark(
