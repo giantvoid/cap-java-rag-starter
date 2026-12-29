@@ -1,0 +1,8 @@
+cap-java-rag-starter
+Copyright 2026 Andriy Makarevych
+
+This product includes software developed by Andriy Makarevych and is
+licensed under the Apache License, Version 2.0. See LICENSE.
+
+Third-party components are not covered by that license. See THIRD_PARTY.md
+for the licenses that apply to SAP CAP, UI5, H2, and other dependencies.
