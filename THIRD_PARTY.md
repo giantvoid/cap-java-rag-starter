@@ -64,13 +64,14 @@ internet at runtime.
 | Component | License |
 | --- | --- |
 | Spring Boot and Spring Framework | Apache-2.0 |
+| Apache PDFBox 3.0.8 | Apache-2.0 |
 | H2 Database | MPL-2.0 or EPL-1.0 (dual-licensed) |
 | Apache Maven, Maven Wrapper | Apache-2.0 |
 | JUnit Jupiter | EPL-2.0 |
 | Node.js packages pulled in by `@sap/cds-dk` | Mixed; see `package-lock.json` and each package |
 
 PostgreSQL and pgvector (PostgreSQL License) are planned for a later
-milestone and are not dependencies of M1.
+milestone and are not dependencies of M2.
 
 ## Sample data
 

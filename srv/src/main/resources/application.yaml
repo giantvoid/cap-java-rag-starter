@@ -35,6 +35,10 @@ cds:
 # Provider wiring lands in M3. These keys document the intended configuration
 # surface; no secret values belong in this file.
 rag:
+  chunking:
+    target-tokens: ${RAG_CHUNK_TARGET_TOKENS:600}
+    overlap-tokens: ${RAG_CHUNK_OVERLAP_TOKENS:80}
+    max-upload-bytes: ${RAG_MAX_UPLOAD_BYTES:10485760}
   llm:
     provider: ${RAG_LLM_PROVIDER:mock}
   embedding:
