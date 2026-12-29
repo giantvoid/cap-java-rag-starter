@@ -1,0 +1,9 @@
+{
+  "name": "cap-java-rag-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenUI5 chat view with source citations",
+  "devDependencies": {
+    "@ui5/cli": "4.1.0"
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "_version": "1.60.0",
+  "sap.app": {
+    "id": "de.makarevych.caprag.admin",
+    "type": "application",
+    "i18n": "i18n/i18n.properties",
+    "applicationVersion": { "version": "1.0.0" },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "dataSources": {
+      "mainService": {
+        "uri": "/api/admin/",
+        "type": "OData",
+        "settings": {
+          "odataVersion": "4.0"
+        }
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "deviceTypes": { "desktop": true, "tablet": true, "phone": true }
+  },
+  "sap.ui5": {
+    "flexEnabled": false,
+    "dependencies": {
+      "minUI5Version": "1.153.0",
+      "libs": {
+        "sap.ui.core": {},
+        "sap.m": {},
+        "sap.f": {},
+        "sap.fe.base": {},
+        "sap.fe.controls": {},
+        "sap.fe.templates": {}
+      }
+    },
+    "contentDensities": { "compact": true, "cozy": true },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": { "bundleName": "de.makarevych.caprag.admin.i18n.i18n" }
+      },
+      "": {
+        "dataSource": "mainService",
+        "preload": true,
+        "settings": {
+          "synchronizationMode": "None",
+          "operationMode": "Server",
+          "autoExpandSelect": true,
+          "earlyRequests": true
+        }
+      }
+    },
+    "routing": {
+      "routes": [
+        { "pattern": ":?query:", "name": "DocumentsList", "target": "DocumentsList" },
+        {
+          "pattern": "Documents({key}):?query:",
+          "name": "DocumentsObjectPage",
+          "target": "DocumentsObjectPage"
+        },
+        { "pattern": "QueryAuditLogs:?query:", "name": "AuditList", "target": "AuditList" },
+        {
+          "pattern": "QueryAuditLogs({key}):?query:",
+          "name": "AuditObjectPage",
+          "target": "AuditObjectPage"
+        }
+      ],
+      "targets": {
+        "DocumentsList": {
+          "type": "Component",
+          "id": "DocumentsList",
+          "name": "sap.fe.templates.ListReport",
+          "options": {
+            "settings": {
+              "contextPath": "/Documents",
+              "initialLoad": "Enabled",
+              "variantManagement": "Page",
+              "navigation": {
+                "Documents": { "detail": { "route": "DocumentsObjectPage" } }
+              }
+            }
+          }
+        },
+        "DocumentsObjectPage": {
+          "type": "Component",
+          "id": "DocumentsObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "options": {
+            "settings": {
+              "contextPath": "/Documents",
+              "editableHeaderContent": false
+            }
+          }
+        },
+        "AuditList": {
+          "type": "Component",
+          "id": "AuditList",
+          "name": "sap.fe.templates.ListReport",
+          "options": {
+            "settings": {
+              "contextPath": "/QueryAuditLogs",
+              "initialLoad": "Enabled",
+              "variantManagement": "Page",
+              "navigation": {
+                "QueryAuditLogs": { "detail": { "route": "AuditObjectPage" } }
+              }
+            }
+          }
+        },
+        "AuditObjectPage": {
+          "type": "Component",
+          "id": "AuditObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "options": {
+            "settings": {
+              "contextPath": "/QueryAuditLogs",
+              "editableHeaderContent": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "sap.fiori": {
+    "registrationIds": [],
+    "archeType": "transactional"
+  }
+}

@@ -41,23 +41,25 @@ not depend on those plugins in M1.
 
 ## UI5 / Fiori
 
-These libraries are **not bundled in M1**. They are listed because the MVP
-UI (milestone M4) depends on the choice:
+Milestone M4 bundles these libraries at build time and serves them from the
+application. The browser does not load UI5 from a CDN.
 
-| Component | License | Notes |
-| --- | --- | --- |
-| OpenUI5 (`@openui5/*`) | Apache-2.0 | Preferred UI runtime. Will be served locally; no CDN. |
-| UI5 Tooling (`@ui5/cli`) | Apache-2.0 | Build-time only. |
-| SAPUI5 | SAP proprietary | Not used. SAPUI5 adds libraries that are not in OpenUI5. |
-| Fiori elements for OpenUI5 (`@sap/open.fe`) | SAP Freeware License | Required for Fiori elements List Report / Object Page on OpenUI5. **Not Apache-2.0.** Internal-use restrictions apply. See <https://tools.hana.ondemand.com/sap-freeware-license.txt>. |
+| Component | Version used here | License | Notes |
+| --- | --- | --- | --- |
+| OpenUI5 (`@openui5/*`) | 1.153.0 | Apache-2.0 | UI runtime, including `sap_horizon` fonts and icons. Served locally. |
+| UI5 Tooling (`@ui5/cli`) | 4.1.0 | Apache-2.0 | Build-time only. |
+| SAPUI5 | — | SAP proprietary | Not used. |
+| Fiori elements for OpenUI5 (`@sap/open.fe`) | 1.153.0 | SAP Freeware License | Required for Fiori elements List Report / Object Page on OpenUI5. **Not Apache-2.0.** Internal-use restrictions apply. See <https://tools.hana.ondemand.com/sap-freeware-license.txt>. |
+| `sap.fe.base` (`@sapui5/sap.fe.base`) | 1.153.0 | SAP Developer License 3.2 | Runtime dependency of `@sap/open.fe` 1.153.0. Not shipped inside the OpenUI5 collection. |
+| `sap.fe.controls` (`@sapui5/sap.fe.controls`) | 1.153.0 | SAP Developer License 3.2 | Runtime dependency of Fiori elements macros. |
 
-The chat view can be built with OpenUI5 alone. The admin UI in the
-specification uses Fiori elements, which currently means accepting the
-SAP Freeware License for `@sap/open.fe` unless the admin UI is rewritten
-with plain OpenUI5 controls.
+The chat view is OpenUI5 only (Apache-2.0). The admin UI uses Fiori elements,
+which means accepting the SAP Freeware License for `@sap/open.fe` and the
+SAP Developer License for `sap.fe.base` and `sap.fe.controls`.
 
 UI5 must not load scripts, styles, fonts, or images from the public
-internet at runtime.
+internet at runtime. `npm run check:ui` and the Maven `verify` phase scan
+the built UI for such references.
 
 ## Other runtime and build dependencies
 

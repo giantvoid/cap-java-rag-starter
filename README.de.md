@@ -19,15 +19,19 @@ sind synthetisch.
 
 ## Stand
 
-**Die Meilensteine M1, M2 und M3 sind umgesetzt. Alles danach folgt.**
+**Die Meilensteine M1 bis M4 sind umgesetzt. Alles danach folgt.**
 
 | Meilenstein | Inhalt | Stand |
 | --- | --- | --- |
 | M1 Fundament und Datenmodell | CAP Java, CDS-Schema, Mock-Rollen, H2, CI | Enthalten |
 | M2 Ingestion und Chunking | Upload, Textextraktion, Chunking | Enthalten |
-| M3 Vektorsuche und RAG-Kern | Provider, `ask()`, Quellen, Audit | In dieser Revision enthalten |
-| M4 Fiori Elements und UI5-Chat | UI5 lokal, kein CDN | Noch nicht begonnen |
+| M3 Vektorsuche und RAG-Kern | Provider, `ask()`, Quellen, Audit | Enthalten |
+| M4 Fiori Elements und UI5-Chat | UI5 lokal, kein CDN | In dieser Revision enthalten |
 | M5 Betrieb und Präsentation | Docker Compose, Beispieldokumente | Noch nicht begonnen |
+
+M4 ergänzt eine Fiori-Elements-Admin-Oberfläche für Dokumente, Upload,
+Re-Index und das Audit-Log sowie eine UI5-Chat-Ansicht mit Quellen. UI5
+wird zur Build-Zeit gebündelt und von der Anwendung ausgeliefert.
 
 M3 erzeugt Embeddings, sucht per Cosinus-Ähnlichkeit und beantwortet `ask()`
 mit Quellen (Dokument, Abschnitt, Auszug, Score). Ohne belastbaren Treffer
@@ -47,6 +51,16 @@ Voraussetzungen: Java 21, Node.js 22. Maven kommt über den Wrapper.
 ./mvnw -B verify
 ./mvnw -pl srv -am spring-boot:run -Dspring-boot.run.profiles=local-h2
 ```
+
+Danach im Browser:
+
+- Startseite: <http://localhost:8080/>
+- Fiori-Elements-Admin: <http://localhost:8080/admin/index.html>
+- Audit-Log: <http://localhost:8080/admin/index.html#/QueryAuditLogs>
+- UI5-Chat: <http://localhost:8080/chat/index.html>
+
+Die Oberfläche wird beim Maven-Build lokal gebündelt und vom selben Prozess
+ausgeliefert. Es gibt kein CDN.
 
 Mock-Benutzer ohne Passwort: `admin` (Admin und Lesen) und `reader` (Lesen
 und Chat). Für CI und den H2-Start wird kein API-Schlüssel benötigt.

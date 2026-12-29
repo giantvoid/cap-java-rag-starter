@@ -9,6 +9,8 @@ spring:
     exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
 
 cds:
+  model:
+    include-ui-annotations: true
   protocols:
     defaults:
       - odata-v4
@@ -17,9 +19,14 @@ cds:
       path: /
     fioriPreview:
       enabled: false
+  index-page:
+    enabled: false
   security:
     authentication:
       mode: model-strict
+      # Static UI5 pages are not CAP protocol endpoints. Keep them public so
+      # the browser can load the local UI; OData stays protected by the model.
+      authenticate-unknown-endpoints: false
     mock:
       enabled: true
       defaultUsers: true

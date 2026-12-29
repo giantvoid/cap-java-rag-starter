@@ -25,16 +25,20 @@ The demo domain uses invented documents from a fictional industrial company
 
 ## Status
 
-**Milestones M1, M2, and M3 are in place. Later milestones are not.**
+**Milestones M1 to M4 are in place. Later milestones are not.**
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M1 Foundation and data model | Repo layout, CAP Java, CDS schema, mock roles, H2, CI | Done |
 | M2 Ingestion and chunking | Markdown, text, PDF upload; chunking; status changes | Done |
-| M3 Vector search and RAG core | Providers, `ask()`, citations, audit log | Done in this revision |
-| M4 Fiori elements and UI5 chat | Local UI5 assets, no CDN | Not started |
+| M3 Vector search and RAG core | Providers, `ask()`, citations, audit log | Done |
+| M4 Fiori elements and UI5 chat | Local UI5 assets, no CDN | Done in this revision |
 | M5 Operations and presentation | Docker Compose, sample documents, screenshots | Not started |
 | M6 Optional BTP adapters | HANA Cloud Vector Engine, SAP AI Core | Not started |
+
+M4 adds a Fiori elements admin UI for documents, upload, re-index, and the
+audit log, plus a UI5 chat view that shows answers with their sources. UI5
+is bundled at build time and served by the application.
 
 M3 embeds chunks, searches by cosine similarity, and answers `ask()` with
 structured citations (document, section, excerpt, score). If retrieval finds
@@ -72,8 +76,15 @@ The optional pgvector integration test runs only when Docker is available and
 
 Then open:
 
+- Landing page: <http://localhost:8080/>
+- Fiori elements admin: <http://localhost:8080/admin/index.html>
+- Audit log: <http://localhost:8080/admin/index.html#/QueryAuditLogs>
+- UI5 chat: <http://localhost:8080/chat/index.html>
 - Admin service: <http://localhost:8080/api/admin>
 - Chat service: <http://localhost:8080/api/chat>
+
+The UI is built during `./mvnw -B verify` and served by the same Spring Boot
+process. Sign in with the mock users below.
 
 Local mock users (no password):
 
@@ -135,7 +146,7 @@ needs the key.
 ```
 db/                 CDS persistence model
 srv/                CDS services and Java handlers
-app/                UI5 apps (M4)
+app/                Fiori elements admin and UI5 chat
 docs/               Architecture notes
 sample-data/        Synthetic demo documents (M5)
 ```

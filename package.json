@@ -2,12 +2,45 @@
   "name": "cap-java-rag-starter",
   "private": true,
   "version": "1.0.0",
-  "description": "CDS tooling for the CAP Java RAG starter",
+  "description": "CDS tooling and local UI5 builds for the CAP Java RAG starter",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=22"
   },
+  "scripts": {
+    "build:ui": "node scripts/build-ui.mjs",
+    "check:ui": "node scripts/check-ui-no-cdn.mjs"
+  },
+  "ui5": {
+    "dependencies": [
+      "@openui5/sap.ui.core",
+      "@openui5/sap.m",
+      "@openui5/sap.f",
+      "@openui5/sap.ui.layout",
+      "@openui5/sap.uxap",
+      "@openui5/sap.ui.mdc",
+      "@openui5/sap.ui.fl",
+      "@openui5/sap.ui.unified",
+      "@openui5/sap.ui.table",
+      "@openui5/themelib_sap_horizon",
+      "@sap/open.fe"
+    ]
+  },
   "devDependencies": {
-    "@sap/cds-dk": "10.2.2"
+    "@openui5/sap.f": "1.153.0",
+    "@openui5/sap.m": "1.153.0",
+    "@openui5/sap.ui.core": "1.153.0",
+    "@openui5/sap.ui.fl": "1.153.0",
+    "@openui5/sap.ui.layout": "1.153.0",
+    "@openui5/sap.ui.mdc": "1.153.0",
+    "@openui5/sap.ui.table": "1.153.0",
+    "@openui5/sap.ui.unified": "1.153.0",
+    "@openui5/sap.uxap": "1.153.0",
+    "@openui5/themelib_sap_horizon": "1.153.0",
+    "@sap/cds-dk": "10.2.2",
+    "@sap/open.fe": "1.153.0",
+    "@sapui5/sap.fe.base": "1.153.0",
+    "@sapui5/sap.fe.controls": "1.153.0",
+    "@ui5/cli": "4.1.0"
   }
 }
