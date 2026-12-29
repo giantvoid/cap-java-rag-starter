@@ -87,6 +87,21 @@
 
 	<build>
 		<finalName>${project.artifactId}</finalName>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+			</resource>
+			<resource>
+				<directory>${maven.multiModuleProjectDirectory}/sample-data</directory>
+				<targetPath>sample-data</targetPath>
+				<includes>
+					<include>*.md</include>
+				</includes>
+				<excludes>
+					<exclude>README.md</exclude>
+				</excludes>
+			</resource>
+		</resources>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
@@ -190,6 +205,7 @@
 							<commands>
 								<command>build --for java</command>
 								<command>deploy --to h2 --with-mocks --dry --out "${project.basedir}/src/main/resources/schema-h2.sql"</command>
+								<command>deploy --to postgres --dry --out "${project.basedir}/src/main/resources/schema-postgres.sql"</command>
 							</commands>
 						</configuration>
 					</execution>

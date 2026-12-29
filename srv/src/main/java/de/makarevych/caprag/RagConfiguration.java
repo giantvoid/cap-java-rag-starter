@@ -98,7 +98,13 @@ public class RagConfiguration {
   }
 
   @Bean
-  VectorStore vectorStore(RagProperties properties, PersistenceService db, DataSource dataSource) {
+  VectorStore vectorStore(
+      RagProperties properties,
+      PersistenceService db,
+      DataSource dataSource,
+      org.springframework.beans.factory.ObjectProvider<PostgresSchemaInitializer> schema) {
+    // Create the schema initializer before the first pgvector statement.
+    schema.ifAvailable(initializer -> {});
     if ("pgvector".equalsIgnoreCase(properties.getVectorStore())) {
       PgVectorStore store = new PgVectorStore(dataSource, db);
       store.initialize();

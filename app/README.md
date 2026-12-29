@@ -19,4 +19,5 @@ Local mock users: `admin` (administration and chat) and `reader` (chat).
 Passwords are empty.
 
 The admin UI uses `@sap/open.fe` on OpenUI5. The chat view uses OpenUI5
-only. License notes: [THIRD_PARTY.md](../THIRD_PARTY.md).
+only. The repository's own code is Apache-2.0. SAP CAP and Fiori elements
+dependencies keep SAP's licenses. See [THIRD_PARTY.md](../THIRD_PARTY.md).

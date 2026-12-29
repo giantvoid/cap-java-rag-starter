@@ -1,8 +1,8 @@
 # Architecture
 
-This note describes the intended shape of the starter. Milestones M1 to M4
-deliver the CAP Java skeleton, ingestion, vector search, the RAG `ask()`
-path, and the local UI5 applications. Compose packaging arrives later.
+This note describes the starter after milestones M1 to M5: CAP Java,
+ingestion, vector search, the RAG `ask()` path, the local UI5 applications,
+and Docker Compose packaging.
 
 ## Goals
 
@@ -31,9 +31,9 @@ RAG core: parse, chunk, embed, retrieve, cite, audit
               H2 in-memory fallback | PostgreSQL + pgvector
 ```
 
-## Current M4 surface
+## Current M5 surface
 
-| Path | Role | Status in M4 |
+| Path | Role | Status in M5 |
 | --- | --- | --- |
 | `/` | public landing page | Links to admin, audit, and chat |
 | `/admin/index.html` | `KnowledgeAdmin` | Fiori elements List Report and Object Page |
@@ -112,8 +112,11 @@ Ollama Cloud, verified on 2026-12-29:
 | H2 / in-process | default, `local-h2`, CI | `embeddingJson` plus cosine similarity in Java |
 | pgvector | `local-pgvector` | native `vector` column in `rag_chunk_vectors` |
 
-Docker Compose for PostgreSQL is milestone M5. The optional Testcontainers
-check is skipped in CI and when Docker is unavailable.
+`docker compose up --build` starts the application and PostgreSQL with
+pgvector. On first start the application applies `schema-postgres.sql` and,
+when `RAG_SEED_SAMPLE_DATA` is true, loads the synthetic files from
+`sample-data/`. The optional Testcontainers check is skipped in CI and when
+Docker is unavailable.
 
 ## Data
 
@@ -127,8 +130,10 @@ The Maven build runs the UI5 Tooling, writes the result to
 Bootstrap scripts point at local `resources/sap-ui-core.js`. Theme fonts
 come from the bundled `sap_horizon` library.
 
-Fiori elements on OpenUI5 needs `@sap/open.fe`, which is under the SAP
-Freeware License, not Apache-2.0. The chat view uses OpenUI5 only.
+The repository's own source code is Apache-2.0. SAP CAP and Fiori elements
+dependencies keep SAP's licenses. Fiori elements on OpenUI5 needs
+`@sap/open.fe`, which is under the SAP Freeware License, not Apache-2.0.
+The chat view uses OpenUI5 only.
 `@sap/open.fe` collection shims omit framework libraries, so the UI build
 writes a small `ui5.yaml` into each Fiori package before compiling themes.
 `sap.fe.base` and `sap.fe.controls` are not part of that collection; they are

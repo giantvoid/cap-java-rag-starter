@@ -42,6 +42,8 @@ cds:
 # Chat and embeddings are selected independently. No secret values belong here.
 rag:
   vector-store: ${RAG_VECTOR_STORE:h2}
+  seed:
+    enabled: ${RAG_SEED_SAMPLE_DATA:false}
   chunking:
     target-tokens: ${RAG_CHUNK_TARGET_TOKENS:600}
     overlap-tokens: ${RAG_CHUNK_OVERLAP_TOKENS:80}
@@ -101,9 +103,11 @@ cds:
       enabled: true
 rag:
   vector-store: h2
+  seed:
+    enabled: ${RAG_SEED_SAMPLE_DATA:true}
 
 ---
-# PostgreSQL + pgvector. Schema deploy and Compose land in M5.
+# PostgreSQL + pgvector. Schema is applied on first start.
 spring:
   config:
     activate:
@@ -122,6 +126,8 @@ cds:
       enabled: true
 rag:
   vector-store: pgvector
+  seed:
+    enabled: ${RAG_SEED_SAMPLE_DATA:true}
 
 ---
 # Deterministic providers for tests and CI. No network and no API key.
