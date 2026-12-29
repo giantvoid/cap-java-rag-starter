@@ -1,0 +1,11 @@
+.git
+.github
+**/.idea
+**/.vscode
+**/target
+**/node_modules
+**/dist
+**/vendor
+srv/src/main/resources/static
+*.log
+docs/screenshots

@@ -12,66 +12,87 @@ German overview: [README.de.md](README.de.md).
 
 ## What this is
 
-A compact SAP CAP Java starter that will combine:
+A compact SAP CAP Java starter that combines:
 
 - CAP Java on Spring Boot
 - Document ingestion and chunking
 - Retrieval-augmented generation with source citations and an audit log
 - Fiori elements administration and a small UI5 chat view
-- Local operation without an SAP license, an SAP account, or cloud costs
+- Local operation without an SAP account or cloud costs
 
-The demo domain uses invented documents from a fictional industrial company
-(travel policy, IT security policy, product handbook). No real personal data.
+The demo domain uses invented documents from the fictional company
+Northwind Industrial Components. No real personal data.
+
+## Screenshots
+
+Taken from the local Compose start with mock providers and the seeded
+synthetic documents.
+
+### Fiori elements document list
+
+![Fiori elements List Report with indexed synthetic documents](docs/screenshots/admin-list-report.png)
+
+### Document Object Page
+
+![Object Page for the synthetic travel policy](docs/screenshots/admin-object-page.png)
+
+### Chat with sources
+
+![UI5 chat answer with cited sources](docs/screenshots/chat-answer-with-sources.png)
+
+The chat screenshot uses the default mock providers. The answer quotes a
+retrieved excerpt and lists the sources. A local or hosted model produces
+fuller prose from the same citations.
+
+### Demo
+
+![Compose demo of admin list, object page, audit log, and chat with sources](docs/screenshots/demo.gif)
+
+## Architecture
+
+```
+Browser (Fiori elements admin + UI5 chat, assets served locally)
+        |
+        | OData V4
+        v
+CAP Java / Spring Boot
+  KnowledgeAdminService  (KnowledgeAdmin)
+  KnowledgeChatService   (KnowledgeReader, action ask)
+        |
+        v
+RAG core: parse, chunk, embed, retrieve, cite, audit
+        |
+        +-- LLM / embeddings
+        |     mock | local Ollama | OpenAI-compatible | Ollama Cloud (chat)
+        +-- Vector store
+              H2 in-process | PostgreSQL + pgvector
+```
+
+Details: [docs/architecture.md](docs/architecture.md).
 
 ## Status
 
-**Milestones M1 to M4 are in place. Later milestones are not.**
+**Milestones M1 to M5 are in place. M6 is optional and not started.**
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M1 Foundation and data model | Repo layout, CAP Java, CDS schema, mock roles, H2, CI | Done |
 | M2 Ingestion and chunking | Markdown, text, PDF upload; chunking; status changes | Done |
 | M3 Vector search and RAG core | Providers, `ask()`, citations, audit log | Done |
-| M4 Fiori elements and UI5 chat | Local UI5 assets, no CDN | Done in this revision |
-| M5 Operations and presentation | Docker Compose, sample documents, screenshots | Not started |
+| M4 Fiori elements and UI5 chat | Local UI5 assets, no CDN | Done |
+| M5 Operations and presentation | Docker Compose, sample documents, screenshots | Done in this revision |
 | M6 Optional BTP adapters | HANA Cloud Vector Engine, SAP AI Core | Not started |
 
-M4 adds a Fiori elements admin UI for documents, upload, re-index, and the
-audit log, plus a UI5 chat view that shows answers with their sources. UI5
-is bundled at build time and served by the application.
+The default Compose and H2 starts use a deterministic mock LLM and mock
+embeddings, so a first run needs no API key. Chat and embeddings are
+configured independently.
 
-M3 embeds chunks, searches by cosine similarity, and answers `ask()` with
-structured citations (document, section, excerpt, score). If retrieval finds
-no source above the score threshold, the service returns a no-context
-fallback and does not invent an answer. Every question writes a
-`QueryAuditLogs` row.
+## Quick start with Docker Compose
 
-The default H2 start uses a deterministic mock LLM and mock embeddings, so
-CI and a first local run need no API key. Chat and embeddings are configured
-independently. Ollama Cloud can serve chat; embeddings then come from local
-Ollama, an OpenAI-compatible endpoint, or the mock.
-
-## Requirements
-
-- Java 21
-- Maven 3.9.14 or newer (the Maven Wrapper in this repo pins 3.9.16)
-- Node.js 22 (used by the CDS build)
-
-No API key is required for the build or for CI.
-
-## Build and test
+Requirements: Docker Engine and Docker Compose.
 
 ```bash
-./mvnw -B verify
-```
-
-The optional pgvector integration test runs only when Docker is available and
-`CI` is unset. GitHub Actions stays on H2 and the mock providers.
-
-## Run locally with H2
-
-```bash
-./mvnw -pl srv -am spring-boot:run -Dspring-boot.run.profiles=local-h2
+docker compose up --build
 ```
 
 Then open:
@@ -80,11 +101,9 @@ Then open:
 - Fiori elements admin: <http://localhost:8080/admin/index.html>
 - Audit log: <http://localhost:8080/admin/index.html#/QueryAuditLogs>
 - UI5 chat: <http://localhost:8080/chat/index.html>
-- Admin service: <http://localhost:8080/api/admin>
-- Chat service: <http://localhost:8080/api/chat>
 
-The UI is built during `./mvnw -B verify` and served by the same Spring Boot
-process. Sign in with the mock users below.
+On first start the app creates the PostgreSQL schema and loads four synthetic
+documents. Later starts keep the database volume and do not seed again.
 
 Local mock users (no password):
 
@@ -93,53 +112,94 @@ Local mock users (no password):
 | `admin` | `KnowledgeAdmin`, `KnowledgeReader` |
 | `reader` | `KnowledgeReader` |
 
-Example:
+The Compose database password `caprag` is a local demo value only.
+
+### Optional local Ollama
 
 ```bash
-curl -u admin: http://localhost:8080/api/admin/Documents
-curl -u reader: -H 'Content-Type: application/json' \
-  -d '{"question":"What is the travel approval limit?","topK":3}' \
-  http://localhost:8080/api/chat/ask
+docker compose --profile ollama up --build
+./scripts/ollama-pull.sh
 ```
 
-Upload a Markdown file through the draft-enabled admin service:
+Then restart the app with local models:
 
 ```bash
-curl -u admin: -H 'Content-Type: application/json' \
-  -d '{"title":"Travel Policy","fileName":"travel-policy.md","mimeType":"text/markdown"}' \
-  http://localhost:8080/api/admin/Documents
-# PUT the file bytes to .../Documents(ID=<id>,IsActiveEntity=false)/content
-# then POST .../Documents(ID=<id>,IsActiveEntity=false)/KnowledgeAdminService.draftActivate
+SPRING_PROFILES_ACTIVE=local-pgvector,ollama \
+RAG_LLM_PROVIDER=ollama RAG_EMBEDDING_PROVIDER=ollama \
+  docker compose --profile ollama up --build
 ```
 
-Copy [`.env.example`](.env.example) for chunking, retrieval, and provider
-placeholders. The file contains no secrets.
+The app reaches the Ollama container at `http://ollama:11434`.
+
+### Ollama Cloud chat
+
+Ollama Cloud is chat-only. Set the key in the environment, never in git:
+
+```bash
+export OLLAMA_API_KEY=...   # your key, not committed
+SPRING_PROFILES_ACTIVE=local-pgvector,ollama-cloud \
+RAG_LLM_PROVIDER=ollama-cloud \
+RAG_EMBEDDING_PROVIDER=mock \
+  docker compose up --build
+```
+
+As of 2026-12-29 the hosted catalog has no embedding models, so embeddings
+stay on the mock, local Ollama, or an OpenAI-compatible endpoint.
+
+## Local start without Docker
+
+Requirements: Java 21, Maven Wrapper, Node.js 22.
+
+```bash
+./mvnw -B verify
+./mvnw -pl srv -am spring-boot:run -Dspring-boot.run.profiles=local-h2
+```
+
+The H2 profile seeds the same synthetic documents on first start. CI stays
+on H2 and the mock providers and does not need Docker, a model, or a key.
+
+## Configuration
+
+Copy [`.env.example`](.env.example) for placeholders. The file contains no
+secrets. Export the variables in your shell; Compose also reads a local
+`.env` file if you create one.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `local-pgvector` in Compose | Spring profiles |
+| `RAG_SEED_SAMPLE_DATA` | `true` for `local-h2` and `local-pgvector` | Load sample documents when the table is empty |
+| `RAG_VECTOR_STORE` | `h2` / `pgvector` by profile | Vector store |
+| `RAG_LLM_PROVIDER` | `mock` | `mock`, `ollama`, `openai-compatible`, or `ollama-cloud` |
+| `RAG_EMBEDDING_PROVIDER` | `mock` | `mock`, `ollama`, or `openai-compatible` |
 | `RAG_CHUNK_TARGET_TOKENS` | `600` | Window size in whitespace-separated words |
 | `RAG_CHUNK_OVERLAP_TOKENS` | `80` | Words repeated at the start of the next chunk |
 | `RAG_MAX_UPLOAD_BYTES` | `10485760` | Maximum accepted upload size |
 | `RAG_RETRIEVAL_MIN_SCORE` | `0.25` | Minimum cosine score to treat a hit as context |
-| `RAG_LLM_PROVIDER` | `mock` | `mock`, `ollama`, `openai-compatible`, or `ollama-cloud` |
-| `RAG_EMBEDDING_PROVIDER` | `mock` | `mock`, `ollama`, or `openai-compatible` |
+| `POSTGRES_URL` | `jdbc:postgresql://localhost:5432/caprag` | JDBC URL for `local-pgvector` |
+| `POSTGRES_USER` | `caprag` | Database user |
+| `POSTGRES_PASSWORD` | empty outside Compose | Database password |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` (`http://ollama:11434` in Compose) | Local Ollama |
+| `OLLAMA_API_KEY` | empty | Required only for Ollama Cloud chat |
+| `OPENAI_COMPATIBLE_BASE_URL` | empty | Any OpenAI-compatible HTTP endpoint |
 
-## Configuration profiles
+## Provider matrix
 
-| Profile | Purpose | Available now |
-| --- | --- | --- |
-| `local-h2` | In-memory H2, mock users, in-process vector search | Yes |
-| `mock` | Deterministic LLM and embeddings | Yes |
-| `ollama` | Local Ollama chat and embeddings, no key | Yes |
-| `openai-compatible` | Any OpenAI-compatible HTTP endpoint | Yes |
-| `ollama-cloud` | Hosted Ollama chat; needs `OLLAMA_API_KEY` | Yes |
-| `local-pgvector` | PostgreSQL + pgvector store | Store ready; Compose in M5 |
+| Profile | Chat | Embeddings | Secret | Notes |
+| --- | --- | --- | --- | --- |
+| `mock` | deterministic stub | deterministic hash embedding | none | Default for CI and Compose |
+| `ollama` | local Ollama | local Ollama | none | Optional Compose profile |
+| `openai-compatible` | configurable HTTP endpoint | same endpoint or a second one | optional | LM Studio, vLLM, hosted APIs |
+| `ollama-cloud` | `https://ollama.com` | mock, Ollama, or OpenAI-compatible | `OLLAMA_API_KEY` | Chat only |
 
-Ollama Cloud chat uses a bearer API key against `https://ollama.com/api`.
-As of 2026-12-29 the hosted catalog has no embedding models, so the
-`ollama-cloud` profile keeps embeddings on local Ollama unless
-`RAG_EMBEDDING_PROVIDER` is set to `openai-compatible` or `mock`. CI never
-needs the key.
+## Build and test
+
+```bash
+./mvnw -B verify
+```
+
+GitHub Actions runs this command on H2 with mock providers. The optional
+pgvector Testcontainers check runs only when Docker is available and `CI` is
+unset.
 
 ## Repository layout
 
@@ -147,21 +207,37 @@ needs the key.
 db/                 CDS persistence model
 srv/                CDS services and Java handlers
 app/                Fiori elements admin and UI5 chat
-docs/               Architecture notes
-sample-data/        Synthetic demo documents (M5)
+docs/               Architecture notes and screenshots
+sample-data/        Synthetic demo documents
 ```
 
 ## License
 
-Original code in this repository: Apache-2.0. See [LICENSE](LICENSE) and
-[NOTICE](NOTICE).
+The original source code in this repository is licensed under
+**Apache-2.0**. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-SAP CAP libraries are **not** Apache-2.0. They are under the
-SAP Developer License 3.2 CAP. Productive use of a CAP application is tied
-to SAP BTP or another SAP-licensed platform. Details: [THIRD_PARTY.md](THIRD_PARTY.md).
+SAP CAP and Fiori elements dependencies are **not** Apache-2.0. They keep
+SAP's licenses:
+
+- CAP Java and the CDS tools: SAP Developer License 3.2 CAP
+- `@sap/open.fe`: SAP Freeware License
+- `sap.fe.base` and `sap.fe.controls`: SAP Developer License 3.2
+
+Those SAP packages are fetched at build time. Built UI files are not
+committed. OpenUI5 itself is Apache-2.0. Details:
+[THIRD_PARTY.md](THIRD_PARTY.md).
+
+Productive use of a CAP application is tied to SAP BTP or another
+SAP-licensed platform.
 
 ## Security and privacy
 
 - No secrets in git. Configure keys through environment variables.
 - Local audit rows use the mock users `admin` and `reader` only.
 - A productive deployment must define retention and deletion for `QueryAuditLogs`.
+
+## Roadmap
+
+M6 is optional and later: an `mta.yaml` sketch for SAP BTP plus adapters for
+SAP HANA Cloud Vector Engine and SAP AI Core. It is not part of this
+revision.

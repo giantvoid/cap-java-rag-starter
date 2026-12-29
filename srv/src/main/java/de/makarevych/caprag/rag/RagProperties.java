@@ -12,6 +12,7 @@ public class RagProperties {
   private final Endpoint openaiCompatible = new Endpoint();
   private final Endpoint ollamaCloud = new Endpoint();
   private String vectorStore = "h2";
+  private final Seed seed = new Seed();
 
   public Llm getLlm() {
     return llm;
@@ -41,8 +42,24 @@ public class RagProperties {
     return vectorStore;
   }
 
+  public Seed getSeed() {
+    return seed;
+  }
+
   public void setVectorStore(String vectorStore) {
     this.vectorStore = vectorStore;
+  }
+
+  public static class Seed {
+    private boolean enabled = false;
+
+    public boolean isEnabled() {
+      return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+      this.enabled = enabled;
+    }
   }
 
   public static class Llm {
