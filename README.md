@@ -5,6 +5,16 @@ Employees ask questions against internal policies and manuals. The service answe
 [![CI](https://github.com/giantvoid/cap-java-rag-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/giantvoid/cap-java-rag-starter/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
+## What this demonstrates
+
+- Employees can ask about internal policies and manuals and get an answer that names the source passage.
+- If the documents do not support the question, the service declines and cites nothing.
+- Documents, answers, and the query log stay in the application. The first run needs no cloud account.
+- The stack is SAP CAP Java with Fiori elements administration and a UI5 chat view.
+- Chat and search models can be swapped: mock, local Ollama, Ollama Cloud, or an OpenAI-compatible endpoint.
+
+Available for freelance projects from April 2027: [andriy-makarevych.de/en](https://andriy-makarevych.de/en/).
+
 Public portfolio project by [Andriy Makarevych](https://andriy-makarevych.de), senior freelance developer in Cologne (Enterprise Java, SAP BTP / CAP / UI5, AI and RAG).
 
 German overview: [README.de.md](README.de.md).
@@ -75,10 +85,10 @@ docker compose up --build
 
 Then open:
 
-- Landing page: <http://localhost:8080/>
-- Fiori elements admin: <http://localhost:8080/admin/index.html>
-- Audit log: <http://localhost:8080/admin/index.html#/QueryAuditLogs>
-- UI5 chat: <http://localhost:8080/chat/index.html>
+- Landing page: [http://localhost:8080/](http://localhost:8080/)
+- Fiori elements admin: [http://localhost:8080/admin/index.html](http://localhost:8080/admin/index.html)
+- Audit log: [http://localhost:8080/admin/index.html#/QueryAuditLogs](http://localhost:8080/admin/index.html#/QueryAuditLogs)
+- UI5 chat: [http://localhost:8080/chat/index.html](http://localhost:8080/chat/index.html)
 
 On first start the app creates the PostgreSQL schema and loads four synthetic documents. Later starts keep the database volume and do not seed again.
 
@@ -97,11 +107,23 @@ Ollama Cloud chat plus local Ollama embeddings with `bge-m3`.
 
 Ollama Cloud is chat-only. As of 2026-12-29 the hosted catalog has no embedding models. The mock embedding is a lexical hash over tokens, so German questions against the English sample documents do not retrieve the right chunks. Cross-lingual retrieval needs a real multilingual embedding model. `bge-m3` is the multilingual model in the Ollama library.
 
-Set the key in the environment, never in git:
+Set the key in the environment, never in git.
+
+1. Start the database, the app, and Ollama:
 
 ```bash
 docker compose --profile ollama up --build
+```
+
+2. In a second terminal, pull the multilingual embedding model:
+
+```bash
 docker compose --profile ollama exec ollama ollama pull bge-m3
+```
+
+3. Stop the stack, set the key, and start again with Ollama Cloud chat and local `bge-m3` embeddings:
+
+```bash
 export OLLAMA_API_KEY=...   # your key, not committed
 SPRING_PROFILES_ACTIVE=local-pgvector,ollama-cloud \
 RAG_LLM_PROVIDER=ollama-cloud \
