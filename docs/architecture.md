@@ -13,23 +13,25 @@ and Docker Compose packaging.
 
 ## Runtime (target)
 
+```mermaid
+flowchart TB
+  UI["UI5 / Fiori<br/>chat and admin"]
+  CAP["CAP Java services"]
+  ING["Ingestion and chunking"]
+  EMB["EmbeddingProvider"]
+  VS["VectorStore<br/>H2 | pgvector"]
+  LLM["LlmProvider<br/>Ollama Cloud | local Ollama<br/>OpenAI-compatible | mock"]
+  AUD["Audit log"]
+
+  UI --> CAP
+  CAP --> ING
+  ING --> EMB
+  EMB --> VS
+  VS --> LLM
+  CAP --> AUD
 ```
-Browser (Fiori elements admin + UI5 chat, assets served locally)
-        |
-        | OData V4
-        v
-CAP Java / Spring Boot
-  KnowledgeAdminService  (@requires: KnowledgeAdmin)
-  KnowledgeChatService   (@requires: KnowledgeReader, action ask)
-        |
-        v
-RAG core: parse, chunk, embed, retrieve, cite, audit
-        |
-        +-- LlmProvider / EmbeddingProvider
-        |     mock | local Ollama | OpenAI-compatible | Ollama Cloud (chat)
-        +-- VectorStore
-              H2 in-memory fallback | PostgreSQL + pgvector
-```
+
+`ask()` uses the same embedding provider and vector store, then calls the LLM. Static copies: [architecture.png](architecture.png), [architecture.svg](architecture.svg). Mermaid source: [architecture.mmd](architecture.mmd). The PNG and SVG were generated locally with Mermaid CLI. GitHub renders the Mermaid block above; the application does not call an external diagram service.
 
 ## Current M5 surface
 

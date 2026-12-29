@@ -1,0 +1,15 @@
+flowchart TB
+  UI["UI5 / Fiori<br/>chat and admin"]
+  CAP["CAP Java services"]
+  ING["Ingestion and chunking"]
+  EMB["EmbeddingProvider"]
+  VS["VectorStore<br/>H2 | pgvector"]
+  LLM["LlmProvider<br/>Ollama Cloud | local Ollama<br/>OpenAI-compatible | mock"]
+  AUD["Audit log"]
+
+  UI --> CAP
+  CAP --> ING
+  ING --> EMB
+  EMB --> VS
+  VS --> LLM
+  CAP --> AUD
