@@ -95,7 +95,7 @@ class KnowledgeServiceAuthorizationTest {
   }
 
   @Test
-  void adminReindexReportsNotImplemented() throws Exception {
+  void adminCanReindex() throws Exception {
     String id = insertDocument();
     mockMvc
         .perform(
@@ -103,7 +103,8 @@ class KnowledgeServiceAuthorizationTest {
                 .with(httpBasic("admin", ""))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
-        .andExpect(status().isNotImplemented());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("INDEXED"));
   }
 
   private String insertDocument() {
@@ -115,6 +116,7 @@ class KnowledgeServiceAuthorizationTest {
     document.setMimeType("text/markdown");
     document.setStatus(IndexingStatus.NEW);
     document.setChunkCount(0);
+    document.setRawContent("# Travel approval\nTrips above 500 EUR need manager approval.");
     db.run(Insert.into(Documents_.class).entry(document));
     return id;
   }

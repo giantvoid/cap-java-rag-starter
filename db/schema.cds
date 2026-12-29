@@ -11,8 +11,8 @@ type IndexingStatus : String(20) enum {
 
 /**
  * Uploaded source document and its indexing state.
- * File bytes are stored as `rawContent` until a later milestone moves
- * binary payloads to a dedicated media store.
+ * `content` holds the original file. `rawContent` holds the uploaded Markdown
+ * or text, or the text extracted from a PDF.
  */
 entity Documents : cuid, managed {
   title         : String(255) not null;
@@ -24,6 +24,7 @@ entity Documents : cuid, managed {
   errorMessage  : String(1000);
   chunkCount    : Integer default 0;
   rawContent    : LargeString;
+  content       : LargeBinary @Core.MediaType: mimeType @Core.ContentDisposition.Filename: fileName;
   chunks        : Composition of many DocumentChunks on chunks.document = $self;
 }
 

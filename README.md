@@ -25,20 +25,27 @@ The demo domain uses invented documents from a fictional industrial company
 
 ## Status
 
-**Milestone M1 is in place. Later milestones are not.**
+**Milestones M1 and M2 are in place. Later milestones are not.**
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| M1 Foundation and data model | Repo layout, CAP Java, CDS schema, mock roles, H2, CI | Done in this revision |
-| M2 Ingestion and chunking | Markdown, text, PDF upload; chunking; status changes | Not started |
+| M1 Foundation and data model | Repo layout, CAP Java, CDS schema, mock roles, H2, CI | Done |
+| M2 Ingestion and chunking | Markdown, text, PDF upload; chunking; status changes | Done in this revision |
 | M3 Vector search and RAG core | Providers, `ask()`, citations, audit log | Not started |
 | M4 Fiori elements and UI5 chat | Local UI5 assets, no CDN | Not started |
 | M5 Operations and presentation | Docker Compose, sample documents, screenshots | Not started |
 | M6 Optional BTP adapters | HANA Cloud Vector Engine, SAP AI Core | Not started |
 
-M1 exposes the OData services and the data model. `reindex` and `ask` are
-wired as actions and currently return a clear “not implemented yet” result.
-They do not call an LLM.
+M2 accepts Markdown, plain text, and PDF. Text is extracted locally
+(Apache PDFBox for PDF), split into overlapping chunks, and stored with a
+SHA-256 content hash, section title, and page number. `reindex` runs that
+pipeline. `INDEXED` currently means “text extracted and chunked”; embeddings
+arrive in M3. `ask` remains a stub and does not call an LLM.
+
+Roadmap note for M3: Ollama Cloud can serve chat. As of 2026-12-29 the hosted
+catalog has no embedding models, so embeddings must come from local Ollama,
+an OpenAI-compatible endpoint, or the deterministic mock. Chat and embedding
+providers are configured independently.
 
 ## Requirements
 
@@ -46,7 +53,7 @@ They do not call an LLM.
 - Maven 3.9.14 or newer (the Maven Wrapper in this repo pins 3.9.16)
 - Node.js 22 (used by the CDS build)
 
-No API key is required for the M1 build or for CI.
+No API key is required for the build or for CI.
 
 ## Build and test
 
@@ -81,8 +88,25 @@ curl -u reader: -H 'Content-Type: application/json' \
   http://localhost:8080/api/chat/ask
 ```
 
-Copy [`.env.example`](.env.example) if you want the later provider settings
-in one place. The file contains placeholders only.
+Upload a Markdown file through the draft-enabled admin service:
+
+```bash
+curl -u admin: -H 'Content-Type: application/json' \
+  -d '{"title":"Travel Policy","fileName":"travel-policy.md","mimeType":"text/markdown"}' \
+  http://localhost:8080/api/admin/Documents
+# PUT the file bytes to .../Documents(ID=<id>,IsActiveEntity=false)/content
+# then POST .../Documents(ID=<id>,IsActiveEntity=false)/KnowledgeAdminService.draftActivate
+```
+
+Chunk size, overlap, and the upload limit are environment variables. Copy
+[`.env.example`](.env.example) if you want the later provider settings in one
+place. The file contains placeholders only.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `RAG_CHUNK_TARGET_TOKENS` | `600` | Window size in whitespace-separated words |
+| `RAG_CHUNK_OVERLAP_TOKENS` | `80` | Words repeated at the start of the next chunk |
+| `RAG_MAX_UPLOAD_BYTES` | `10485760` | Maximum accepted upload size |
 
 ## Configuration profiles
 
@@ -95,9 +119,9 @@ in one place. The file contains placeholders only.
 | `ollama-cloud` | Hosted Ollama chat; needs `OLLAMA_API_KEY` | Config only; providers in M3 |
 
 Ollama Cloud chat uses a bearer API key against `https://ollama.com/api` or
-the OpenAI-compatible base URL `https://ollama.com/v1`. As of 2026-12-29 the
-cloud catalog has no embedding models, so embeddings stay on local Ollama
-or another embedding endpoint. CI never needs the key.
+the OpenAI-compatible base URL `https://ollama.com/v1`. Embeddings stay on
+local Ollama, an OpenAI-compatible endpoint, or the mock. CI never needs the
+key.
 
 ## Repository layout
 
