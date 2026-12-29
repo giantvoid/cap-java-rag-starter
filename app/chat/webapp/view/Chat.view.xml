@@ -1,0 +1,38 @@
+<mvc:View
+  controllerName="de.makarevych.caprag.chat.controller.Chat"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns="sap.m"
+  xmlns:f="sap.ui.layout.form"
+  displayBlock="true"
+  height="100%"
+>
+  <Page title="{i18n>appTitle}" showNavButton="false" enableScrolling="true">
+    <content>
+      <VBox class="sapUiSmallMargin">
+        <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanXL="2" labelSpanL="3" labelSpanM="3">
+          <f:content>
+            <Label text="{i18n>questionLabel}" labelFor="questionInput" />
+            <TextArea id="questionInput" value="{chat>/question}" rows="3" width="100%" />
+            <Label text="{i18n>topKLabel}" labelFor="topKInput" />
+            <Input id="topKInput" value="{chat>/topK}" type="Number" width="6rem" />
+          </f:content>
+        </f:SimpleForm>
+        <Button text="{i18n>askButton}" type="Emphasized" press=".onAsk" class="sapUiSmallMarginTop" />
+        <Title text="{i18n>answerTitle}" class="sapUiSmallMarginTop" />
+        <Text text="{chat>/answer}" class="sapUiSmallMarginBottom" />
+        <ObjectStatus text="{chat>/statusText}" state="{chat>/statusState}" />
+        <Title text="{i18n>sourcesTitle}" class="sapUiSmallMarginTop" />
+        <List items="{chat>/citations}" noDataText="{i18n>noContext}">
+          <CustomListItem>
+            <VBox class="sapUiSmallMargin">
+              <Title text="{chat>title}" level="H4" />
+              <Text text="{chat>sectionTitle}" />
+              <Text text="{chat>excerpt}" />
+              <ObjectAttribute title="Score" text="{chat>score}" />
+            </VBox>
+          </CustomListItem>
+        </List>
+      </VBox>
+    </content>
+  </Page>
+</mvc:View>

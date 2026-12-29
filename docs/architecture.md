@@ -1,8 +1,8 @@
 # Architecture
 
-This note describes the intended shape of the starter. Milestones M1 to M3
-deliver the CAP Java skeleton, ingestion, vector search, and the RAG
-`ask()` path. The UI and Compose packaging arrive later.
+This note describes the intended shape of the starter. Milestones M1 to M4
+deliver the CAP Java skeleton, ingestion, vector search, the RAG `ask()`
+path, and the local UI5 applications. Compose packaging arrives later.
 
 ## Goals
 
@@ -31,20 +31,29 @@ RAG core: parse, chunk, embed, retrieve, cite, audit
               H2 in-memory fallback | PostgreSQL + pgvector
 ```
 
-## Current M3 surface
+## Current M4 surface
 
-| Path | Role | Status in M3 |
+| Path | Role | Status in M4 |
 | --- | --- | --- |
+| `/` | public landing page | Links to admin, audit, and chat |
+| `/admin/index.html` | `KnowledgeAdmin` | Fiori elements List Report and Object Page |
+| `/admin/index.html#/QueryAuditLogs` | `KnowledgeAdmin` | Query audit log |
+| `/chat/index.html` | `KnowledgeReader` | UI5 chat with citations |
 | `/api/admin` | `KnowledgeAdmin` | Documents, media upload, chunks, audit logs, `reindex` |
 | `/api/chat` | `KnowledgeReader` | `ask` with retrieval, citations, and audit |
 
 CAP Java serves OData V4 under a protocol base path. The base path is set to
 `/`, and the service `@path` values are relative (`api/admin`, `api/chat`),
 so the public URLs match the specification. The CAP Fiori preview is disabled
-because its default UI5 host is a CDN.
+because its default UI5 host is a CDN. The CAP index page is disabled so the
+process serves the bundled UI from the classpath instead of the `app/`
+sources.
 
 Mock users for local runs: `admin` (`KnowledgeAdmin`, `KnowledgeReader`) and
 `reader` (`KnowledgeReader`). They have no passwords.
+
+Static UI files are public so the browser can load the local OpenUI5 assets.
+OData services stay authenticated.
 
 ## Ingestion
 
@@ -113,6 +122,19 @@ the project specification. `embeddingJson` keeps vectors readable on H2.
 
 ## UI constraint
 
-The UI will ship OpenUI5 assets from the application itself. Fiori elements
-on OpenUI5 needs `@sap/open.fe`, which is under the SAP Freeware License,
-not Apache-2.0. See [THIRD_PARTY.md](../THIRD_PARTY.md).
+The Maven build runs the UI5 Tooling, writes the result to
+`srv/src/main/resources/static/`, and serves those files from Spring Boot.
+Bootstrap scripts point at local `resources/sap-ui-core.js`. Theme fonts
+come from the bundled `sap_horizon` library.
+
+Fiori elements on OpenUI5 needs `@sap/open.fe`, which is under the SAP
+Freeware License, not Apache-2.0. The chat view uses OpenUI5 only.
+`@sap/open.fe` collection shims omit framework libraries, so the UI build
+writes a small `ui5.yaml` into each Fiori package before compiling themes.
+`sap.fe.base` and `sap.fe.controls` are not part of that collection; they are
+downloaded as `@sapui5` packages and vendored as normal UI5 libraries so the
+OpenUI5 theme build can see them.
+See [THIRD_PARTY.md](../THIRD_PARTY.md).
+
+`npm run check:ui` fails the build when a built page loads an external
+`http(s)` script, stylesheet, font, or image.

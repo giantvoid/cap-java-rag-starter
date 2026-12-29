@@ -109,6 +109,44 @@
 			</plugin>
 
 			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>exec-maven-plugin</artifactId>
+				<version>3.5.1</version>
+				<executions>
+					<execution>
+						<id>build-ui</id>
+						<phase>generate-resources</phase>
+						<goals>
+							<goal>exec</goal>
+						</goals>
+						<configuration>
+							<executable>npm</executable>
+							<workingDirectory>${maven.multiModuleProjectDirectory}</workingDirectory>
+							<arguments>
+								<argument>run</argument>
+								<argument>build:ui</argument>
+							</arguments>
+						</configuration>
+					</execution>
+					<execution>
+						<id>check-ui</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>exec</goal>
+						</goals>
+						<configuration>
+							<executable>npm</executable>
+							<workingDirectory>${maven.multiModuleProjectDirectory}</workingDirectory>
+							<arguments>
+								<argument>run</argument>
+								<argument>check:ui</argument>
+							</arguments>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
+			<plugin>
 				<groupId>com.sap.cds</groupId>
 				<artifactId>cds-maven-plugin</artifactId>
 				<executions>

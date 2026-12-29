@@ -1,0 +1,14 @@
+{
+  "name": "cap-java-rag-admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fiori elements admin UI for documents and the audit log",
+  "dependencies": {
+    "@sap/open.fe": "1.153.0",
+    "sap.fe.base.local": "1.153.0",
+    "sap.fe.controls.local": "1.153.0"
+  },
+  "devDependencies": {
+    "@ui5/cli": "4.1.0"
+  }
+}
