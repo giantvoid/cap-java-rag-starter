@@ -25,27 +25,27 @@ The demo domain uses invented documents from a fictional industrial company
 
 ## Status
 
-**Milestones M1 and M2 are in place. Later milestones are not.**
+**Milestones M1, M2, and M3 are in place. Later milestones are not.**
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M1 Foundation and data model | Repo layout, CAP Java, CDS schema, mock roles, H2, CI | Done |
-| M2 Ingestion and chunking | Markdown, text, PDF upload; chunking; status changes | Done in this revision |
-| M3 Vector search and RAG core | Providers, `ask()`, citations, audit log | Not started |
+| M2 Ingestion and chunking | Markdown, text, PDF upload; chunking; status changes | Done |
+| M3 Vector search and RAG core | Providers, `ask()`, citations, audit log | Done in this revision |
 | M4 Fiori elements and UI5 chat | Local UI5 assets, no CDN | Not started |
 | M5 Operations and presentation | Docker Compose, sample documents, screenshots | Not started |
 | M6 Optional BTP adapters | HANA Cloud Vector Engine, SAP AI Core | Not started |
 
-M2 accepts Markdown, plain text, and PDF. Text is extracted locally
-(Apache PDFBox for PDF), split into overlapping chunks, and stored with a
-SHA-256 content hash, section title, and page number. `reindex` runs that
-pipeline. `INDEXED` currently means “text extracted and chunked”; embeddings
-arrive in M3. `ask` remains a stub and does not call an LLM.
+M3 embeds chunks, searches by cosine similarity, and answers `ask()` with
+structured citations (document, section, excerpt, score). If retrieval finds
+no source above the score threshold, the service returns a no-context
+fallback and does not invent an answer. Every question writes a
+`QueryAuditLogs` row.
 
-Roadmap note for M3: Ollama Cloud can serve chat. As of 2026-12-29 the hosted
-catalog has no embedding models, so embeddings must come from local Ollama,
-an OpenAI-compatible endpoint, or the deterministic mock. Chat and embedding
-providers are configured independently.
+The default H2 start uses a deterministic mock LLM and mock embeddings, so
+CI and a first local run need no API key. Chat and embeddings are configured
+independently. Ollama Cloud can serve chat; embeddings then come from local
+Ollama, an OpenAI-compatible endpoint, or the mock.
 
 ## Requirements
 
@@ -60,6 +60,9 @@ No API key is required for the build or for CI.
 ```bash
 ./mvnw -B verify
 ```
+
+The optional pgvector integration test runs only when Docker is available and
+`CI` is unset. GitHub Actions stays on H2 and the mock providers.
 
 ## Run locally with H2
 
@@ -98,30 +101,34 @@ curl -u admin: -H 'Content-Type: application/json' \
 # then POST .../Documents(ID=<id>,IsActiveEntity=false)/KnowledgeAdminService.draftActivate
 ```
 
-Chunk size, overlap, and the upload limit are environment variables. Copy
-[`.env.example`](.env.example) if you want the later provider settings in one
-place. The file contains placeholders only.
+Copy [`.env.example`](.env.example) for chunking, retrieval, and provider
+placeholders. The file contains no secrets.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `RAG_CHUNK_TARGET_TOKENS` | `600` | Window size in whitespace-separated words |
 | `RAG_CHUNK_OVERLAP_TOKENS` | `80` | Words repeated at the start of the next chunk |
 | `RAG_MAX_UPLOAD_BYTES` | `10485760` | Maximum accepted upload size |
+| `RAG_RETRIEVAL_MIN_SCORE` | `0.25` | Minimum cosine score to treat a hit as context |
+| `RAG_LLM_PROVIDER` | `mock` | `mock`, `ollama`, `openai-compatible`, or `ollama-cloud` |
+| `RAG_EMBEDDING_PROVIDER` | `mock` | `mock`, `ollama`, or `openai-compatible` |
 
 ## Configuration profiles
 
 | Profile | Purpose | Available now |
 | --- | --- | --- |
-| `local-h2` | In-memory H2, mock users | Yes |
-| `mock` | Deterministic LLM and embeddings for tests | Config only; providers in M3 |
-| `ollama` | Local Ollama, no key | Config only; providers in M3 |
-| `openai-compatible` | Any OpenAI-compatible HTTP endpoint | Config only; providers in M3 |
-| `ollama-cloud` | Hosted Ollama chat; needs `OLLAMA_API_KEY` | Config only; providers in M3 |
+| `local-h2` | In-memory H2, mock users, in-process vector search | Yes |
+| `mock` | Deterministic LLM and embeddings | Yes |
+| `ollama` | Local Ollama chat and embeddings, no key | Yes |
+| `openai-compatible` | Any OpenAI-compatible HTTP endpoint | Yes |
+| `ollama-cloud` | Hosted Ollama chat; needs `OLLAMA_API_KEY` | Yes |
+| `local-pgvector` | PostgreSQL + pgvector store | Store ready; Compose in M5 |
 
-Ollama Cloud chat uses a bearer API key against `https://ollama.com/api` or
-the OpenAI-compatible base URL `https://ollama.com/v1`. Embeddings stay on
-local Ollama, an OpenAI-compatible endpoint, or the mock. CI never needs the
-key.
+Ollama Cloud chat uses a bearer API key against `https://ollama.com/api`.
+As of 2026-12-29 the hosted catalog has no embedding models, so the
+`ollama-cloud` profile keeps embeddings on local Ollama unless
+`RAG_EMBEDDING_PROVIDER` is set to `openai-compatible` or `mock`. CI never
+needs the key.
 
 ## Repository layout
 

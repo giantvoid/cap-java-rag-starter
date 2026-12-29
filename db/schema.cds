@@ -30,7 +30,7 @@ entity Documents : cuid, managed {
 
 /**
  * Retrieval chunk derived from a document.
- * `embeddingJson` is the H2 / in-memory fallback; pgvector will use a native vector column.
+ * `embeddingJson` is the H2 / in-memory fallback; pgvector stores a native vector beside this row.
  */
 entity DocumentChunks : cuid {
   document       : Association to Documents not null;

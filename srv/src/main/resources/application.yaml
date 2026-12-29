@@ -32,13 +32,17 @@ cds:
           roles:
             - KnowledgeReader
 
-# Provider wiring lands in M3. These keys document the intended configuration
-# surface; no secret values belong in this file.
+# Chat and embeddings are selected independently. No secret values belong here.
 rag:
+  vector-store: ${RAG_VECTOR_STORE:h2}
   chunking:
     target-tokens: ${RAG_CHUNK_TARGET_TOKENS:600}
     overlap-tokens: ${RAG_CHUNK_OVERLAP_TOKENS:80}
     max-upload-bytes: ${RAG_MAX_UPLOAD_BYTES:10485760}
+  retrieval:
+    default-top-k: ${RAG_RETRIEVAL_DEFAULT_TOP_K:3}
+    max-top-k: ${RAG_RETRIEVAL_MAX_TOP_K:10}
+    min-score: ${RAG_RETRIEVAL_MIN_SCORE:0.25}
   llm:
     provider: ${RAG_LLM_PROVIDER:mock}
   embedding:
@@ -88,6 +92,29 @@ cds:
   security:
     mock:
       enabled: true
+rag:
+  vector-store: h2
+
+---
+# PostgreSQL + pgvector. Schema deploy and Compose land in M5.
+spring:
+  config:
+    activate:
+      on-profile: local-pgvector
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/caprag}
+    username: ${POSTGRES_USER:caprag}
+    password: ${POSTGRES_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  sql:
+    init:
+      mode: never
+cds:
+  data-source:
+    auto-config:
+      enabled: true
+rag:
+  vector-store: pgvector
 
 ---
 # Deterministic providers for tests and CI. No network and no API key.

@@ -19,26 +19,25 @@ sind synthetisch.
 
 ## Stand
 
-**Die Meilensteine M1 und M2 sind umgesetzt. Alles danach folgt.**
+**Die Meilensteine M1, M2 und M3 sind umgesetzt. Alles danach folgt.**
 
 | Meilenstein | Inhalt | Stand |
 | --- | --- | --- |
 | M1 Fundament und Datenmodell | CAP Java, CDS-Schema, Mock-Rollen, H2, CI | Enthalten |
-| M2 Ingestion und Chunking | Upload, Textextraktion, Chunking | In dieser Revision enthalten |
-| M3 Vektorsuche und RAG-Kern | Provider, `ask()`, Quellen, Audit | Noch nicht begonnen |
+| M2 Ingestion und Chunking | Upload, Textextraktion, Chunking | Enthalten |
+| M3 Vektorsuche und RAG-Kern | Provider, `ask()`, Quellen, Audit | In dieser Revision enthalten |
 | M4 Fiori Elements und UI5-Chat | UI5 lokal, kein CDN | Noch nicht begonnen |
 | M5 Betrieb und Präsentation | Docker Compose, Beispieldokumente | Noch nicht begonnen |
 
-M2 nimmt Markdown, Plaintext und PDF entgegen, extrahiert den Text lokal
-(PDF über Apache PDFBox) und zerlegt ihn in überlappende Abschnitte mit
-Abschnittstitel und Seitenzahl. `reindex` startet diese Pipeline. `INDEXED`
-bedeutet in M2: Text extrahiert und gechunkt. Embeddings folgen in M3.
-`ask` ist weiterhin ein Stub.
+M3 erzeugt Embeddings, sucht per Cosinus-Ähnlichkeit und beantwortet `ask()`
+mit Quellen (Dokument, Abschnitt, Auszug, Score). Ohne belastbaren Treffer
+kommt ein klarer Fallback, keine erfundene Antwort. Jede Frage landet in
+`QueryAuditLogs`.
 
-Hinweis für M3: Ollama Cloud kann den Chat übernehmen. Stand 29.12.2026
-bietet der Cloud-Katalog keine Embedding-Modelle. Embeddings kommen dann
-von lokalem Ollama, einem OpenAI-kompatiblen Endpunkt oder dem Mock.
-Chat- und Embedding-Provider werden getrennt konfiguriert.
+Der H2-Start nutzt Mock-Provider und braucht keinen API-Schlüssel. Chat und
+Embeddings sind getrennt konfigurierbar. Ollama Cloud kann den Chat
+übernehmen; Embeddings kommen dann von lokalem Ollama, einem
+OpenAI-kompatiblen Endpunkt oder dem Mock.
 
 ## Lokal bauen und starten
 
@@ -52,7 +51,7 @@ Voraussetzungen: Java 21, Node.js 22. Maven kommt über den Wrapper.
 Mock-Benutzer ohne Passwort: `admin` (Admin und Lesen) und `reader` (Lesen
 und Chat). Für CI und den H2-Start wird kein API-Schlüssel benötigt.
 
-Chunk-Größe, Überlappung und Upload-Limit stehen in [`.env.example`](.env.example).
+Provider, Chunking und Retrieval stehen in [`.env.example`](.env.example).
 
 ## Lizenz
 

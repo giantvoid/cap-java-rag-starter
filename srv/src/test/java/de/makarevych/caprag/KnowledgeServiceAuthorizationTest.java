@@ -56,9 +56,8 @@ class KnowledgeServiceAuthorizationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"question\":\"What is the travel approval limit?\",\"topK\":3}"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.hasSufficientContext").value(false))
         .andExpect(jsonPath("$.citations").isArray())
-        .andExpect(jsonPath("$.provider").value("none"));
+        .andExpect(jsonPath("$.provider").value("mock"));
   }
 
   @Test
